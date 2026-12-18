@@ -3,98 +3,87 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#050d16" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="theme-color" content="#1e88e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="manifest" href="./manifest.json" />
-  <title>FC ONLINE PK 3D — FESTIVAL PRO</title>
+  <link rel="manifest" href="./manifest.json?v=3" />
+  <title>FC ONLINE PK 3D — DAY STADIUM v3</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #050d16; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif; color: #fff; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #38bdf8; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif; color: #fff; }
     #canvas-wrap { position: fixed; inset: 0; z-index: 1; }
-
-    /* 화면 플래시 (퍼펙트 슛 / 골) */
-    #flash { position: fixed; inset: 0; z-index: 25; pointer-events: none; opacity: 0; transition: opacity 0.25s ease-out; }
+    #flash { position: fixed; inset: 0; z-index: 25; pointer-events: none; opacity: 0; transition: opacity 0.22s ease-out; }
 
     /* 골대 위 3D 투영 타겟 */
     #targets-layer { position: fixed; inset: 0; z-index: 12; pointer-events: none; }
     .target-ring {
-      position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px;
-      border-radius: 50%; border: 2.5px solid rgba(0, 255, 135, 0.85);
-      background: radial-gradient(circle, rgba(0,255,135,0.28), rgba(0,255,135,0.04));
-      box-shadow: 0 0 18px rgba(0,255,135,0.45), inset 0 0 12px rgba(0,255,135,0.3);
+      position: absolute; width: 66px; height: 66px; margin: -33px 0 0 -33px;
+      border-radius: 50%; border: 3px solid #00ff87;
+      background: radial-gradient(circle, rgba(0,255,135,0.42), rgba(0,255,135,0.08));
+      box-shadow: 0 0 20px rgba(0,255,135,0.6), inset 0 0 10px rgba(255,255,255,0.4);
       display: flex; align-items: center; justify-content: center;
-      font-size: 12px; font-weight: 900; color: #fff; text-shadow: 0 2px 6px #000;
-      cursor: pointer; pointer-events: auto; transition: transform 0.15s, border-color 0.15s;
-      animation: pulseRing 1.4s infinite ease-in-out;
+      font-size: 13px; font-weight: 900; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+      cursor: pointer; pointer-events: auto;
+      animation: pulseRing 1.3s infinite ease-in-out;
     }
     .target-ring.defend {
-      border-color: rgba(255, 159, 67, 0.9);
-      background: radial-gradient(circle, rgba(255,159,67,0.3), rgba(255,159,67,0.05));
-      box-shadow: 0 0 18px rgba(255,159,67,0.45);
+      border-color: #ff9f1c;
+      background: radial-gradient(circle, rgba(255,159,28,0.45), rgba(255,159,28,0.1));
+      box-shadow: 0 0 20px rgba(255,159,28,0.6);
     }
-    .target-ring:hover, .target-ring:active { transform: scale(1.16); background: rgba(0,255,135,0.45); }
-    @keyframes pulseRing {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.08); }
-    }
+    .target-ring:active { transform: scale(1.18); }
+    @keyframes pulseRing { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.09); } }
 
     /* 상단 중계 HUD */
     #hud { position: fixed; inset: 0; z-index: 15; pointer-events: none; display: none; flex-direction: column; justify-content: space-between; padding: 14px; }
     .broadcast-bar {
       display: flex; align-items: center; justify-content: space-between;
       max-width: 460px; width: 100%; margin: 0 auto;
-      background: linear-gradient(180deg, rgba(11,22,36,0.92), rgba(6,13,22,0.88));
-      border: 1px solid rgba(255,255,255,0.16); border-top: 2px solid #00ff87;
-      border-radius: 14px; padding: 8px 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);
-      backdrop-filter: blur(12px);
+      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(255,255,255,0.25);
+      border-top: 3px solid #00ff87; border-radius: 14px; padding: 8px 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35); backdrop-filter: blur(10px);
     }
-    .b-team { display: flex; flex-direction: column; gap: 4px; min-width: 105px; }
+    .b-team { display: flex; flex-direction: column; gap: 4px; min-width: 100px; }
     .b-team.right { align-items: flex-end; }
-    .b-name { font-size: 12px; font-weight: 800; letter-spacing: 0.4px; color: #e2e8f0; }
+    .b-name { font-size: 12px; font-weight: 800; color: #f8fafc; }
     .b-dots { display: flex; gap: 5px; }
-    .b-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3); }
-    .b-dot.g { background: #00ff87; border-color: #00ff87; box-shadow: 0 0 10px #00ff87; }
+    .b-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.25); border: 1px solid rgba(255,255,255,0.4); }
+    .b-dot.g { background: #00ff87; border-color: #00ff87; box-shadow: 0 0 8px #00ff87; }
     .b-dot.m { background: #ff4757; border-color: #ff4757; }
     .b-score { text-align: center; }
     .b-num { font-size: 28px; font-weight: 900; line-height: 1; letter-spacing: 2px; }
     .b-num span { color: #00ff87; margin: 0 4px; font-size: 20px; }
-    .b-round { font-size: 10px; font-weight: 800; color: #38bdf8; margin-top: 3px; letter-spacing: 1px; }
+    .b-round { font-size: 10px; font-weight: 800; color: #38bdf8; margin-top: 3px; }
 
     .top-ctrl { display: flex; justify-content: flex-end; gap: 8px; max-width: 460px; width: 100%; margin: 8px auto 0; pointer-events: auto; }
     .chip-btn {
-      background: rgba(10,20,34,0.82); border: 1px solid rgba(255,255,255,0.2);
-      color: #cbd5e1; font-size: 12px; font-weight: 700; padding: 6px 12px;
-      border-radius: 99px; cursor: pointer; backdrop-filter: blur(8px);
+      background: rgba(15,23,42,0.82); border: 1px solid rgba(255,255,255,0.3);
+      color: #fff; font-size: 12px; font-weight: 700; padding: 6px 12px;
+      border-radius: 99px; cursor: pointer;
     }
 
-    /* 하단 타임드 피니싱 HUD */
+    /* 하단 타임드 피니싱 */
     .bottom-area { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 420px; width: 100%; margin: 0 auto 12px; pointer-events: auto; }
     .phase-badge {
-      background: rgba(6, 15, 26, 0.88); border: 1px solid rgba(0,255,135,0.4);
+      background: rgba(15, 23, 42, 0.88); border: 1.5px solid #00ff87;
       padding: 8px 18px; border-radius: 99px; font-size: 13px; font-weight: 800;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
     }
     #gauge-box { width: 100%; max-width: 340px; display: none; flex-direction: column; gap: 10px; }
     .gauge-track {
       position: relative; height: 28px; border-radius: 99px; overflow: hidden;
       background: linear-gradient(90deg, #ff3b5c 0%, #ff9f1c 28%, #00ff87 45%, #00ff87 57%, #ff9f1c 74%, #ff3b5c 100%);
-      border: 2.5px solid #fff; box-shadow: 0 0 24px rgba(0,255,135,0.35);
+      border: 2.5px solid #fff; box-shadow: 0 6px 20px rgba(0,0,0,0.4);
     }
-    .gauge-sweet {
-      position: absolute; top: 0; bottom: 0; left: 45%; width: 12%;
-      border-left: 2px dashed rgba(0,0,0,0.5); border-right: 2px dashed rgba(0,0,0,0.5);
-    }
-    .gauge-pin {
-      position: absolute; top: -2px; bottom: -2px; width: 10px; left: 0%;
-      background: #fff; border-radius: 4px; transform: translateX(-50%);
-      box-shadow: 0 0 14px #fff, 0 0 4px #000;
-    }
+    .gauge-sweet { position: absolute; top: 0; bottom: 0; left: 45%; width: 12%; border-left: 2px dashed rgba(0,0,0,0.5); border-right: 2px dashed rgba(0,0,0,0.5); }
+    .gauge-pin { position: absolute; top: -2px; bottom: -2px; width: 10px; left: 0%; background: #fff; border-radius: 4px; transform: translateX(-50%); box-shadow: 0 0 12px #000; }
     .kick-btn {
       width: 100%; padding: 15px; border: none; border-radius: 16px;
-      background: linear-gradient(135deg, #00ff87, #00d2ff); color: #03151e;
-      font-size: 17px; font-weight: 900; cursor: pointer; letter-spacing: 0.5px;
-      box-shadow: 0 8px 24px rgba(0,255,135,0.4);
+      background: linear-gradient(135deg, #00ff87, #00c6ff); color: #041824;
+      font-size: 17px; font-weight: 900; cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
     }
     .kick-btn:active { transform: scale(0.97); }
 
@@ -102,42 +91,41 @@
     #big-banner {
       position: fixed; top: 40%; left: 50%; transform: translate(-50%, -50%) scale(0.5);
       z-index: 30; text-align: center; opacity: 0; pointer-events: none;
-      transition: all 0.25s cubic-bezier(0.18, 0.9, 0.3, 1.3);
+      transition: all 0.24s cubic-bezier(0.18, 0.9, 0.3, 1.3);
     }
     #big-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-    .banner-main { font-size: 52px; font-weight: 900; font-style: italic; letter-spacing: -1px; text-shadow: 0 8px 30px rgba(0,0,0,0.85); }
-    .banner-sub { font-size: 15px; font-weight: 800; color: #fff; margin-top: 2px; text-shadow: 0 2px 10px #000; }
+    .banner-main { font-size: 54px; font-weight: 900; font-style: italic; text-shadow: 0 6px 22px rgba(0,0,0,0.75); }
+    .banner-sub { font-size: 15px; font-weight: 800; color: #fff; margin-top: 2px; text-shadow: 0 2px 8px #000; }
 
     /* 로비 */
     #lobby {
       position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
       align-items: center; justify-content: center; padding: 20px;
-      background: radial-gradient(circle at 50% 35%, rgba(8,22,38,0.28), rgba(3,9,16,0.88));
+      background: rgba(15, 23, 42, 0.42); backdrop-filter: blur(4px);
     }
-    .title-pill { font-size: 11px; font-weight: 900; letter-spacing: 2.5px; color: #00ff87; border: 1px solid rgba(0,255,135,0.4); background: rgba(0,255,135,0.12); padding: 5px 14px; border-radius: 99px; margin-bottom: 10px; }
-    .title-main { font-size: 42px; font-weight: 900; font-style: italic; letter-spacing: -1.5px; text-shadow: 0 6px 28px rgba(0,255,135,0.4); }
-    .title-sub { font-size: 13px; color: #94a3b8; margin: 4px 0 22px; }
+    .title-pill { font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #041824; background: #00ff87; padding: 4px 14px; border-radius: 99px; margin-bottom: 8px; }
+    .title-main { font-size: 40px; font-weight: 900; font-style: italic; text-shadow: 0 4px 18px rgba(0,0,0,0.5); }
+    .title-sub { font-size: 13px; color: #f1f5f9; margin: 4px 0 18px; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
     .card {
-      width: 100%; max-width: 370px; background: rgba(9, 19, 32, 0.88);
-      border: 1px solid rgba(255,255,255,0.15); border-radius: 22px; padding: 20px;
-      backdrop-filter: blur(16px); box-shadow: 0 20px 50px rgba(0,0,0,0.65);
-      display: flex; flex-direction: column; gap: 14px;
+      width: 100%; max-width: 370px; background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255,255,255,0.2); border-radius: 22px; padding: 18px;
+      box-shadow: 0 18px 44px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 12px;
     }
-    .lbl { font-size: 11px; font-weight: 800; color: #94a3b8; letter-spacing: 0.8px; margin-bottom: 6px; }
+    .lbl { font-size: 11px; font-weight: 800; color: #94a3b8; margin-bottom: 5px; }
     .seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .seg3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
     .opt-btn {
-      padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15);
-      background: rgba(255,255,255,0.05); color: #cbd5e1; font-size: 13px; font-weight: 800; cursor: pointer;
+      padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.06); color: #e2e8f0; font-size: 13px; font-weight: 800; cursor: pointer;
     }
-    .opt-btn.active { border-color: #00ff87; background: rgba(0,255,135,0.18); color: #00ff87; }
-    .opt-btn.blue.active { border-color: #38bdf8; background: rgba(56,189,248,0.2); color: #38bdf8; }
+    .opt-btn.active { border-color: #00ff87; background: rgba(0,255,135,0.2); color: #00ff87; }
+    .opt-btn.blue.active { border-color: #38bdf8; background: rgba(56,189,248,0.22); color: #38bdf8; }
     .status-txt { font-size: 12px; font-weight: 700; color: #38bdf8; text-align: center; }
-    .install-btn { display: none; width: 100%; padding: 11px; border-radius: 12px; border: 1px solid rgba(56,189,248,0.5); background: rgba(56,189,248,0.14); color: #38bdf8; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .sub-btn { width: 100%; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #f8fafc; font-size: 12px; font-weight: 800; cursor: pointer; }
 
     /* 결과 모달 */
-    #result-modal { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(3,9,16,0.82); backdrop-filter: blur(10px); padding: 20px; }
-    .tier-pill { display: inline-block; padding: 6px 16px; border-radius: 99px; font-size: 14px; font-weight: 900; color: #ffd32a; background: rgba(255,211,42,0.15); border: 1px solid rgba(255,211,42,0.5); margin-bottom: 6px; }
+    #result-modal { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(15,23,42,0.75); backdrop-filter: blur(8px); padding: 20px; }
+    .tier-pill { display: inline-block; padding: 6px 16px; border-radius: 99px; font-size: 14px; font-weight: 900; color: #ffd32a; background: rgba(255,211,42,0.18); border: 1px solid rgba(255,211,42,0.5); margin-bottom: 6px; }
   </style>
   <script type="importmap">
     {
@@ -155,9 +143,9 @@
 
   <!-- 로비 -->
   <div id="lobby">
-    <div class="title-pill">STADIUM 3D EDITION</div>
+    <div class="title-pill">DAY STADIUM v3.0</div>
     <div class="title-main">FC ONLINE PK</div>
-    <div class="title-sub">골대를 직접 터치하고 타임드 피니싱으로 꽂아넣으세요</div>
+    <div class="title-sub">골대 안쪽 타겟을 직접 터치하고 슛을 차세요!</div>
     <div class="card">
       <div>
         <div class="lbl">스트라이커 선택</div>
@@ -167,16 +155,17 @@
         </div>
       </div>
       <div>
-        <div class="lbl">대전 모드 & 난이도</div>
+        <div class="lbl">AI 골키퍼 난이도</div>
         <div class="seg3">
-          <button class="opt-btn blue active" data-diff="0.32" data-mode="ai">AI 프로</button>
-          <button class="opt-btn blue" data-diff="0.55" data-mode="ai">AI 월클</button>
-          <button class="opt-btn blue" data-diff="0.72" data-mode="ai">AI 레전드</button>
+          <button class="opt-btn blue active" data-diff="0.32">AI 프로</button>
+          <button class="opt-btn blue" data-diff="0.55">AI 월클</button>
+          <button class="opt-btn blue" data-diff="0.72">AI 레전드</button>
         </div>
       </div>
       <div class="status-txt" id="load-status">3D 선수 모델 불러오는 중...</div>
       <button class="kick-btn" id="start-btn">⚽ 경기 시작</button>
-      <button class="install-btn" id="install-btn">📲 스마트폰 앱으로 설치하기</button>
+      <button class="sub-btn" id="manual-btn">📂 내 .glb 모델 직접 선택 (안 뜰 때)</button>
+      <input type="file" id="manual-file" accept=".glb" multiple style="display:none;" />
     </div>
   </div>
 
@@ -230,27 +219,27 @@
   </div>
 
   <script>
+    // ★ 구버전 서비스 워커 캐시 강제 삭제 (옛날 화면 고정 버그 해결)
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+      navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
     }
-    let deferredPrompt = null;
-    const installBtn = document.getElementById('install-btn');
-    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; installBtn.style.display = 'block'; });
-    installBtn.onclick = async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; installBtn.style.display = 'none'; };
+    if ('caches' in window) {
+      caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+    }
   </script>
 
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-    // === Web Audio API 사운드 엔진 ===
+    // === 사운드 ===
     let audioCtx = null, soundOn = true;
     function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); }
     function playKick(perfect) {
       if (!soundOn) return; initAudio();
       const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(perfect ? 190 : 140, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(perfect ? 200 : 145, audioCtx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(38, audioCtx.currentTime + 0.16);
       gain.gain.setValueAtTime(perfect ? 0.9 : 0.6, audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.18);
@@ -274,20 +263,26 @@
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(220, audioCtx.currentTime);
       osc.frequency.linearRampToValueAtTime(95, audioCtx.currentTime + 0.25);
-      gain.gain.setValueAtTime(0.25, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.26);
+      gain.gain.setValueAtTime(0.22, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.26);
       osc.connect(gain); gain.connect(audioCtx.destination);
       osc.start(); osc.stop(audioCtx.currentTime + 0.27);
     }
-    document.getElementById('sound-btn').onclick = (e) => {
-      soundOn = !soundOn; e.target.textContent = soundOn ? '🔊 사운드 ON' : '🔇 사운드 OFF';
-    };
+    document.getElementById('sound-btn').onclick = (e) => { soundOn = !soundOn; e.target.textContent = soundOn ? '🔊 사운드 ON' : '🔇 사운드 OFF'; };
 
-    // === 3D 씬 & 야간 스타디움 ===
+    // === 밝고 화창한 낮 스타디움 3D 씬 ===
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x06101c);
-    scene.fog = new THREE.FogExp2(0x06101c, 0.016);
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 140);
+    // 맑은 하늘 그라데이션 텍스처
+    const skyCv = document.createElement('canvas'); skyCv.width = 16; skyCv.height = 256;
+    const sctx = skyCv.getContext('2d');
+    const skyGrad = sctx.createLinearGradient(0, 0, 0, 256);
+    skyGrad.addColorStop(0, '#0284c7');
+    skyGrad.addColorStop(0.55, '#38bdf8');
+    skyGrad.addColorStop(1, '#e0f2fe');
+    sctx.fillStyle = skyGrad; sctx.fillRect(0, 0, 16, 256);
+    scene.background = new THREE.CanvasTexture(skyCv);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 160);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -295,83 +290,68 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.getElementById('canvas-wrap').appendChild(renderer.domElement);
 
-    // 조명 + 4개 스타디움 서치라이트 타워
-    scene.add(new THREE.HemisphereLight(0xcce6ff, 0x0b2a19, 1.0));
-    const mainLight = new THREE.DirectionalLight(0xffffff, 1.8);
-    mainLight.position.set(10, 22, 12);
-    mainLight.castShadow = true;
-    mainLight.shadow.mapSize.set(1024, 1024);
-    scene.add(mainLight);
+    // 밝은 자연광
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x22c55e, 1.15));
+    const sun = new THREE.DirectionalLight(0xfffbeb, 1.8);
+    sun.position.set(14, 26, 16);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    scene.add(sun);
 
-    const glowCanvas = document.createElement('canvas'); glowCanvas.width = 128; glowCanvas.height = 128;
-    const glc = glowCanvas.getContext('2d');
-    const grd = glc.createRadialGradient(64,64,4,64,64,60);
-    grd.addColorStop(0, 'rgba(255,255,255,1)');
-    grd.addColorStop(0.35, 'rgba(180,235,255,0.55)');
-    grd.addColorStop(1, 'rgba(0,0,0,0)');
-    glc.fillStyle = grd; glc.fillRect(0,0,128,128);
-    const glowTex = new THREE.CanvasTexture(glowCanvas);
-
-    [[-18, -22], [18, -22], [-24, -4], [24, -4]].forEach(([x, z]) => {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 17), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-      pole.position.set(x, 8.5, z); scene.add(pole);
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending }));
-      sprite.position.set(x, 17, z); sprite.scale.set(9, 9, 1); scene.add(sprite);
-    });
-
-    // 투톤 잔디 + 페널티 박스 라인
+    // 선명한 투톤 잔디
     const grassCv = document.createElement('canvas'); grassCv.width = 512; grassCv.height = 512;
     const gctx = grassCv.getContext('2d');
     for (let i = 0; i < 8; i++) {
-      gctx.fillStyle = i % 2 === 0 ? '#145c30' : '#19703b';
+      gctx.fillStyle = i % 2 === 0 ? '#22c55e' : '#16a34a';
       gctx.fillRect(0, i * 64, 512, 64);
     }
     const grassTex = new THREE.CanvasTexture(grassCv);
     grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set(8, 8);
-    const pitch = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.85 }));
+    const pitch = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.85 }));
     pitch.rotation.x = -Math.PI / 2; pitch.receiveShadow = true; scene.add(pitch);
 
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+    // 페널티 박스 라인
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     function addLine(w, h, x, z) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lineMat);
-      m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); scene.add(m);
+      m.rotation.x = -Math.PI / 2; m.position.set(x, 0.015, z); scene.add(m);
     }
-    addLine(30, 0.14, 0, -11); // 골라인
-    addLine(18, 0.14, 0, 2.2); // 페널티 박스 앞
+    addLine(34, 0.14, 0, -11);
+    addLine(18, 0.14, 0, 2.2);
     addLine(0.14, 13.2, -9, -4.4);
     addLine(0.14, 13.2,  9, -4.4);
     const spot = new THREE.Mesh(new THREE.CircleGeometry(0.18, 16), lineMat);
-    spot.rotation.x = -Math.PI / 2; spot.position.set(0, 0.015, 0); scene.add(spot);
+    spot.rotation.x = -Math.PI / 2; spot.position.set(0, 0.018, 0); scene.add(spot);
 
-    // 움직이는 LED 광고판 (FC ONLINE 감성)
+    // 움직이는 밝은 LED 광고판
     const ledCv = document.createElement('canvas'); ledCv.width = 1024; ledCv.height = 128;
     const lctx = ledCv.getContext('2d');
-    lctx.fillStyle = '#071a24'; lctx.fillRect(0,0,1024,128);
-    lctx.fillStyle = '#00ff87'; lctx.fillRect(0,0,1024,8); lctx.fillRect(0,120,1024,8);
-    lctx.font = '900 54px sans-serif'; lctx.fillStyle = '#00ff87';
-    lctx.fillText('FC ONLINE PK   ★   FESTIVAL CHAMPIONSHIP   ★   ', 20, 84);
+    lctx.fillStyle = '#0f172a'; lctx.fillRect(0,0,1024,128);
+    lctx.fillStyle = '#00ff87'; lctx.fillRect(0,0,1024,10); lctx.fillRect(0,118,1024,10);
+    lctx.font = '900 54px sans-serif'; lctx.fillStyle = '#ffffff';
+    lctx.fillText('FC ONLINE PK   ★   FESTIVAL CUP 2026   ★   ', 20, 84);
     const ledTex = new THREE.CanvasTexture(ledCv);
     ledTex.wrapS = THREE.RepeatWrapping; ledTex.repeat.set(2, 1);
-    const ledBoard = new THREE.Mesh(new THREE.BoxGeometry(40, 1.15, 0.3), new THREE.MeshStandardMaterial({ map: ledTex, emissive: 0x00ff87, emissiveMap: ledTex, emissiveIntensity: 0.55 }));
+    const ledBoard = new THREE.Mesh(new THREE.BoxGeometry(44, 1.15, 0.3), new THREE.MeshStandardMaterial({ map: ledTex, roughness: 0.4 }));
     ledBoard.position.set(0, 0.58, -14.8); scene.add(ledBoard);
 
-    // 입체 계단식 스타디움 스탠드 (은은한 라인 조명)
+    // 밝은 스타디움 스탠드 (청색/백색 2단 관중석)
     for (let t = 0; t < 4; t++) {
-      const tier = new THREE.Mesh(new THREE.BoxGeometry(56, 1.4, 2.6), new THREE.MeshStandardMaterial({ color: 0x0b1726, roughness: 0.9 }));
-      tier.position.set(0, 1.2 + t * 1.4, -18.5 - t * 2.4); scene.add(tier);
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(56, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: t % 2 === 0 ? 0x0ea5e9 : 0x00ff87, transparent: true, opacity: 0.35 }));
-      strip.position.set(0, 1.9 + t * 1.4, -17.15 - t * 2.4); scene.add(strip);
+      const tier = new THREE.Mesh(new THREE.BoxGeometry(60, 1.3, 2.5), new THREE.MeshStandardMaterial({ color: t % 2 === 0 ? 0x1e3a8a : 0x2563eb, roughness: 0.7 }));
+      tier.position.set(0, 1.1 + t * 1.3, -18.5 - t * 2.3); scene.add(tier);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(60, 0.14, 0.14), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
+      rail.position.set(0, 1.8 + t * 1.3, -17.2 - t * 2.3); scene.add(rail);
     }
 
     // 입체 3D 골대 + 4면 골망
-    const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.2, roughness: 0.25 });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
     const lPost = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 2.44), postMat);
     lPost.position.set(-3.66, 1.22, -11); lPost.castShadow = true; scene.add(lPost);
     const rPost = lPost.clone(); rPost.position.x = 3.66; scene.add(rPost);
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 7.45), postMat);
     bar.rotation.z = Math.PI / 2; bar.position.set(0, 2.44, -11); bar.castShadow = true; scene.add(bar);
 
-    const netMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: true, transparent: true, opacity: 0.38 });
+    const netMat = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.55 });
     const backNet = new THREE.Mesh(new THREE.PlaneGeometry(7.32, 2.44, 16, 7), netMat);
     backNet.position.set(0, 1.22, -13.0); scene.add(backNet);
     const topNet = new THREE.Mesh(new THREE.PlaneGeometry(7.32, 2.0, 16, 5), netMat);
@@ -380,10 +360,10 @@
     leftNet.rotation.y = Math.PI / 2; leftNet.position.set(-3.66, 1.22, -12.0); scene.add(leftNet);
     const rightNet = leftNet.clone(); rightNet.position.x = 3.66; scene.add(rightNet);
 
-    // 진짜 축구공 텍스처 + 궤적 파티클
+    // 축구공 + 네온 궤적
     const ballCv = document.createElement('canvas'); ballCv.width = 256; ballCv.height = 128;
     const bctx = ballCv.getContext('2d');
-    bctx.fillStyle = '#f8fafc'; bctx.fillRect(0,0,256,128);
+    bctx.fillStyle = '#ffffff'; bctx.fillRect(0,0,256,128);
     bctx.fillStyle = '#0f172a';
     for (let x = 16; x < 256; x += 48) {
       for (let y = 20; y < 128; y += 44) {
@@ -393,17 +373,16 @@
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.23, 28, 28), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(ballCv), roughness: 0.35 }));
     ball.position.set(0, 0.23, 0); ball.castShadow = true; scene.add(ball);
 
-    const trailMat = new THREE.MeshBasicMaterial({ color: 0x00ff87, transparent: true, opacity: 0.55 });
     const trailDots = [];
     for (let i = 0; i < 14; i++) {
-      const d = new THREE.Mesh(new THREE.SphereGeometry(0.16 * (1 - i / 16), 10, 10), trailMat.clone());
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.16 * (1 - i / 16), 10, 10), new THREE.MeshBasicMaterial({ color: 0x00ff87, transparent: true, opacity: 0.6 }));
       d.visible = false; scene.add(d); trailDots.push(d);
     }
 
-    // === 3D 캐릭터 (Tripo .glb 확실한 표시 + frustumCulled=false) ===
+    // === 3D 캐릭터 (공백 인코딩 + frustumCulled=false + 수동 업로드 지원) ===
     const MODEL_PATHS = {
-      strikers: ['./soccer kit 3d model.glb', './soccer player 3d model.glb'],
-      gk: './soccer goalkeeper 3d model.glb'
+      strikers: [encodeURI('./soccer kit 3d model.glb'), encodeURI('./soccer player 3d model.glb')],
+      gk: encodeURI('./soccer goalkeeper 3d model.glb')
     };
     const loader = new GLTFLoader();
     const kickerGroup = new THREE.Group();
@@ -412,7 +391,6 @@
     let kickerMixer = null, gkMixer = null;
     const loadedModels = { strikers: [null, null], gk: null };
 
-    // 관절형 기본 선수 (GLB 로드 전에도 제대로 보이게)
     function buildStylizedPlayer(group, jerseyColor, isGK) {
       while (group.children.length) group.remove(group.children[0]);
       const matJ = new THREE.MeshStandardMaterial({ color: jerseyColor, roughness: 0.5 });
@@ -432,7 +410,6 @@
     buildStylizedPlayer(kickerGroup, 0x1e3a8a, false);
     buildStylizedPlayer(gkGroup, 0xf97316, true);
 
-    // Tripo .glb 규격(높이 ~0.98) 기반 확정 스케일링 + frustumCulled=false
     function attachTripoModel(group, gltf, targetHeight, faceGoal) {
       while (group.children.length) group.remove(group.children[0]);
       const model = gltf.scene.clone(true);
@@ -441,26 +418,22 @@
       model.position.set(0, 0, 0);
       model.rotation.y = faceGoal ? Math.PI : 0;
       model.traverse(obj => {
-        if (obj.isMesh) {
-          obj.frustumCulled = false; // ★ 리깅 모델 사라짐 방지 핵심!
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-        }
+        if (obj.isMesh) { obj.frustumCulled = false; obj.castShadow = true; obj.receiveShadow = true; }
       });
       group.add(model);
       let mixer = null;
       if (gltf.animations && gltf.animations.length) {
         mixer = new THREE.AnimationMixer(model);
-        const action = mixer.clipAction(gltf.animations[0]);
-        action.play();
+        mixer.clipAction(gltf.animations[0]).play();
       }
       return mixer;
     }
 
     let selectedChar = 0, aiSkill = 0.32, loadedCount = 0;
-    function updateLoadStatus() {
+    function updateLoadStatus(msg) {
       const el = document.getElementById('load-status');
-      el.textContent = loadedCount === 3 ? '✅ 트리포 3D 캐릭터 3종 준비 완료!' : `3D 모델 로드 (${loadedCount}/3) — 준비 완료 시 자동 교체`;
+      if (msg) { el.textContent = msg; return; }
+      el.textContent = loadedCount === 3 ? '✅ 트리포 3D 캐릭터 3종 적용 완료!' : `3D 모델 자동 로드 (${loadedCount}/3)`;
     }
 
     MODEL_PATHS.strikers.forEach((url, idx) => {
@@ -474,7 +447,26 @@
       gkMixer = attachTripoModel(gkGroup, gltf, 1.84, false);
     }, undefined, () => updateLoadStatus());
 
-    // === 5방향 골대 3D 좌표 & 2D 타겟 투영 ===
+    // 수동 .glb 업로드 지원
+    document.getElementById('manual-btn').onclick = () => document.getElementById('manual-file').click();
+    document.getElementById('manual-file').onchange = (e) => {
+      Array.from(e.target.files).forEach(file => {
+        const url = URL.createObjectURL(file);
+        const name = file.name.toLowerCase();
+        loader.load(url, (gltf) => {
+          if (name.includes('goalkeeper') || name.includes('gk')) {
+            loadedModels.gk = gltf; gkMixer = attachTripoModel(gkGroup, gltf, 1.84, false);
+          } else if (name.includes('player')) {
+            loadedModels.strikers[1] = gltf; if (selectedChar === 1) kickerMixer = attachTripoModel(kickerGroup, gltf, 1.78, true);
+          } else {
+            loadedModels.strikers[0] = gltf; if (selectedChar === 0) kickerMixer = attachTripoModel(kickerGroup, gltf, 1.78, true);
+          }
+          updateLoadStatus('✅ 선택한 .glb 모델 적용 완료!');
+        });
+      });
+    };
+
+    // === 5방향 타겟 ===
     const TARGETS = [
       { name: '좌상', pos: new THREE.Vector3(-2.65, 1.88, -10.9) },
       { name: '우상', pos: new THREE.Vector3( 2.65, 1.88, -10.9) },
@@ -485,14 +477,11 @@
     const targetsLayer = document.getElementById('targets-layer');
     const targetEls = TARGETS.map((t, i) => {
       const el = document.createElement('div');
-      el.className = 'target-ring';
-      el.textContent = t.name;
-      el.style.display = 'none';
+      el.className = 'target-ring'; el.textContent = t.name; el.style.display = 'none';
       el.onclick = () => onTargetClick(i);
       targetsLayer.appendChild(el);
       return el;
     });
-
     function projectTargets(show, isDefend) {
       targetEls.forEach((el, i) => {
         el.style.display = show ? 'flex' : 'none';
@@ -504,8 +493,7 @@
       });
     }
 
-    // === 카메라 ===
-    const camBasePos = new THREE.Vector3(0, 2.3, 6.2);
+    const camBasePos = new THREE.Vector3(0, 2.3, 6.0);
     let camShake = 0;
     function updateCameraSize() {
       const aspect = window.innerWidth / window.innerHeight;
@@ -519,7 +507,6 @@
     window.addEventListener('resize', updateCameraSize);
     updateCameraSize();
 
-    // === 게임 상태 ===
     let round = 1, pScore = 0, aiScore = 0, pRes = [], aiRes = [];
     let phase = 'lobby', aimDir = 0, gaugePos = 0, gaugeDir = 1;
     let shotActive = false, animT = 0, ballVel = new THREE.Vector3(), gkDestX = 0, isPerfectShot = false;
@@ -536,18 +523,13 @@
     }
     resetField();
 
-    function flashScreen(color) {
-      const f = document.getElementById('flash');
-      f.style.background = color; f.style.opacity = '0.35';
-      setTimeout(() => f.style.opacity = '0', 180);
-    }
+    function flashScreen(color) { const f = document.getElementById('flash'); f.style.background = color; f.style.opacity = '0.35'; setTimeout(() => f.style.opacity = '0', 180); }
     function showBanner(main, sub, color) {
       const b = document.getElementById('big-banner');
       document.getElementById('banner-main').textContent = main;
       document.getElementById('banner-main').style.color = color;
       document.getElementById('banner-sub').textContent = sub;
-      b.classList.add('show');
-      setTimeout(() => b.classList.remove('show'), 1250);
+      b.classList.add('show'); setTimeout(() => b.classList.remove('show'), 1200);
     }
     function renderHUD() {
       document.getElementById('score-num').innerHTML = `${pScore}<span>:</span>${aiScore}`;
@@ -555,7 +537,6 @@
       document.getElementById('p-dots').innerHTML = [0,1,2,3,4].map(i => `<div class="b-dot ${pRes[i]===1?'g':pRes[i]===0?'m':''}"></div>`).join('');
       document.getElementById('ai-dots').innerHTML = [0,1,2,3,4].map(i => `<div class="b-dot ${aiRes[i]===1?'g':aiRes[i]===0?'m':''}"></div>`).join('');
     }
-
     function startAttack() {
       resetField(); phase = 'aim';
       document.getElementById('phase-badge').textContent = '⚽ 공격 차례 — 골대 안쪽 타겟을 터치하세요!';
@@ -575,59 +556,39 @@
       const tier = pScore === 5 ? '🏆 챌린저' : pScore >= 4 ? '💎 다이아몬드' : pScore >= 3 ? '🥇 골드' : '🥈 실버';
       document.getElementById('tier-pill').textContent = `달성 티어: ${tier}`;
     }
-
     function onTargetClick(dir) {
       if (phase === 'aim') {
-        aimDir = dir; phase = 'gauge';
-        projectTargets(false, false);
+        aimDir = dir; phase = 'gauge'; projectTargets(false, false);
         document.getElementById('phase-badge').textContent = '🔥 초록 구간에 맞춰 슛을 차세요!';
         document.getElementById('gauge-box').style.display = 'flex';
       } else if (phase === 'defend') {
-        aimDir = dir;
-        projectTargets(false, false);
+        aimDir = dir; projectTargets(false, false);
         executeShot(false, Math.floor(Math.random() * 5), 1);
       }
     }
-
     function executeShot(isPlayerShot, dir, acc) {
-      phase = 'anim'; animT = 0; shotActive = true;
-      isPerfectShot = (acc === 2);
+      phase = 'anim'; animT = 0; shotActive = true; isPerfectShot = (acc === 2);
       document.getElementById('gauge-box').style.display = 'none';
       playKick(isPerfectShot);
       if (isPerfectShot) { flashScreen('#00ff87'); camShake = 0.22; }
-
       const target = TARGETS[dir].pos.clone();
-      if (acc === 0) target.y += 1.5; // 빨간 구간 미스 시 크로스바 위로!
+      if (acc === 0) target.y += 1.5;
       const gkDir = isPlayerShot ? (Math.random() < aiSkill ? dir : Math.floor(Math.random() * 5)) : aimDir;
       gkDestX = TARGETS[gkDir].pos.x * 0.88;
-
       const flight = isPerfectShot ? 0.48 : 0.64;
       ballVel.set(
         (target.x - ball.position.x) / flight,
         (target.y - ball.position.y + 0.5 * 9.8 * flight * flight) / flight,
         (target.z - ball.position.z) / flight
       );
-
       setTimeout(() => {
         const missed = (acc === 0);
         const saved = !missed && (gkDir === dir && !isPerfectShot);
-        if (missed) {
-          playSaveSound(); showBanner('MISS!', '크로스바 위로 벗어났습니다', '#ff4757');
-          if (isPlayerShot) pRes.push(0); else aiRes.push(0);
-        } else if (saved) {
-          playSaveSound(); camShake = 0.18;
-          showBanner(isPlayerShot ? 'SUPER SAVE!' : '선방 성공!', '골키퍼의 완벽한 다이빙', '#ff9f43');
-          if (isPlayerShot) pRes.push(0); else aiRes.push(0);
-        } else {
-          playGoalCheer(); flashScreen('#00ff87'); camShake = 0.25;
-          showBanner('GOAL!', isPerfectShot ? 'PERFECT TIMED FINISHING!' : '골망을 가르는 슈팅!', '#00ff87');
-          if (isPlayerShot) { pScore++; pRes.push(1); } else { aiScore++; aiRes.push(1); }
-        }
+        if (missed) { playSaveSound(); showBanner('MISS!', '크로스바 위로 벗어났습니다', '#ff4757'); if (isPlayerShot) pRes.push(0); else aiRes.push(0); }
+        else if (saved) { playSaveSound(); camShake = 0.18; showBanner(isPlayerShot ? 'SUPER SAVE!' : '선방 성공!', '골키퍼의 완벽한 다이빙', '#ff9f43'); if (isPlayerShot) pRes.push(0); else aiRes.push(0); }
+        else { playGoalCheer(); flashScreen('#00ff87'); camShake = 0.25; showBanner('GOAL!', isPerfectShot ? 'PERFECT TIMED FINISHING!' : '골망을 가르는 슈팅!', '#00ff87'); if (isPlayerShot) { pScore++; pRes.push(1); } else { aiScore++; aiRes.push(1); } }
         renderHUD();
-        setTimeout(() => {
-          if (isPlayerShot) startDefend();
-          else { round++; if (round > 5) finishMatch(); else startAttack(); }
-        }, 1250);
+        setTimeout(() => { if (isPlayerShot) startDefend(); else { round++; if (round > 5) finishMatch(); else startAttack(); } }, 1200);
       }, flight * 1000);
     }
 
@@ -639,7 +600,6 @@
     document.getElementById('kick-btn').onclick = triggerKick;
     window.addEventListener('keydown', e => { if (e.code === 'Space') triggerKick(); });
 
-    // 로비 버튼
     document.querySelectorAll('[data-char]').forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll('[data-char]').forEach(b => b.classList.remove('active'));
@@ -658,8 +618,7 @@
       };
     });
     document.getElementById('start-btn').onclick = () => {
-      initAudio();
-      round = 1; pScore = 0; aiScore = 0; pRes = []; aiRes = [];
+      initAudio(); round = 1; pScore = 0; aiScore = 0; pRes = []; aiRes = [];
       document.getElementById('lobby').style.display = 'none';
       document.getElementById('hud').style.display = 'flex';
       renderHUD(); startAttack();
@@ -677,20 +636,15 @@
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
       ledTex.offset.x += dt * 0.14;
-
-      // 애니메이션: 슛 중일 때만 빠르게 재생, 대기 중엔 은은하게
       if (kickerMixer) kickerMixer.update(shotActive ? dt * 1.4 : dt * 0.25);
       if (gkMixer) gkMixer.update(shotActive ? dt * 1.3 : dt * 0.35);
-
       if (phase === 'aim' || phase === 'defend') projectTargets(true, phase === 'defend');
-
       if (phase === 'gauge') {
         gaugePos += gaugeDir * dt * 1.75;
         if (gaugePos >= 1) { gaugePos = 1; gaugeDir = -1; }
         if (gaugePos <= 0) { gaugePos = 0; gaugeDir = 1; }
         document.getElementById('gauge-pin').style.left = `${gaugePos * 100}%`;
       }
-
       if (shotActive) {
         animT += dt;
         ball.position.addScaledVector(ballVel, dt);
@@ -700,26 +654,16 @@
         kickerGroup.position.x = THREE.MathUtils.lerp(kickerGroup.position.x, -0.15, dt * 5);
         gkGroup.position.x = THREE.MathUtils.lerp(gkGroup.position.x, gkDestX, dt * 6.5);
         gkGroup.rotation.z = THREE.MathUtils.lerp(gkGroup.rotation.z, gkDestX > 0.3 ? -1.05 : gkDestX < -0.3 ? 1.05 : 0, dt * 7);
-
-        // 불꽃/네온 궤적
-        for (let i = trailDots.length - 1; i > 0; i--) {
-          trailDots[i].position.copy(trailDots[i - 1].position);
-          trailDots[i].visible = trailDots[i - 1].visible;
-        }
-        trailDots[0].position.copy(ball.position);
-        trailDots[0].visible = true;
+        for (let i = trailDots.length - 1; i > 0; i--) { trailDots[i].position.copy(trailDots[i - 1].position); trailDots[i].visible = trailDots[i - 1].visible; }
+        trailDots[0].position.copy(ball.position); trailDots[0].visible = true;
         trailDots[0].material.color.setHex(isPerfectShot ? 0x00ff87 : 0x38bdf8);
-
-        // 카메라 살짝 줌인
         camera.position.z = THREE.MathUtils.lerp(camera.position.z, camBasePos.z - 1.6, dt * 3);
       }
-
       if (camShake > 0) {
         camera.position.x = camBasePos.x + (Math.random() - 0.5) * camShake;
         camera.position.y = camBasePos.y + (Math.random() - 0.5) * camShake;
         camShake = Math.max(0, camShake - dt * 1.2);
       }
-
       renderer.render(scene, camera);
     }
     animate();

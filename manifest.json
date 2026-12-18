@@ -1,9 +1,9 @@
 {
-  "name": "FC ONLINE PK 3D PRO",
+  "name": "FC ONLINE PK 3D v3",
   "short_name": "FC PK 3D",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#050d16",
-  "theme_color": "#050d16"
+  "background_color": "#0284c7",
+  "theme_color": "#0284c7"
 }
