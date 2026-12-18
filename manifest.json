@@ -1,10 +1,9 @@
 {
-  "name": "FC ONLINE PK 3D",
+  "name": "FC ONLINE PK 3D PRO",
   "short_name": "FC PK 3D",
-  "description": "축제용 트리포 3D 캐릭터 승부차기 게임",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#07131e",
-  "theme_color": "#07131e"
+  "background_color": "#050d16",
+  "theme_color": "#050d16"
 }

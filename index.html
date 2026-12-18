@@ -3,131 +3,141 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#07131e" />
+  <meta name="theme-color" content="#050d16" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="FC ONLINE PK" />
   <link rel="manifest" href="./manifest.json" />
-  <title>FC ONLINE PK 3D</title>
+  <title>FC ONLINE PK 3D — FESTIVAL PRO</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #07111a; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif; color: #fff; }
-    #canvas-container { position: fixed; inset: 0; z-index: 1; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #050d16; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif; color: #fff; }
+    #canvas-wrap { position: fixed; inset: 0; z-index: 1; }
 
-    .ui-layer { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; }
-    .pointer-auto { pointer-events: auto; }
+    /* 화면 플래시 (퍼펙트 슛 / 골) */
+    #flash { position: fixed; inset: 0; z-index: 25; pointer-events: none; opacity: 0; transition: opacity 0.25s ease-out; }
 
-    .scoreboard {
+    /* 골대 위 3D 투영 타겟 */
+    #targets-layer { position: fixed; inset: 0; z-index: 12; pointer-events: none; }
+    .target-ring {
+      position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px;
+      border-radius: 50%; border: 2.5px solid rgba(0, 255, 135, 0.85);
+      background: radial-gradient(circle, rgba(0,255,135,0.28), rgba(0,255,135,0.04));
+      box-shadow: 0 0 18px rgba(0,255,135,0.45), inset 0 0 12px rgba(0,255,135,0.3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 900; color: #fff; text-shadow: 0 2px 6px #000;
+      cursor: pointer; pointer-events: auto; transition: transform 0.15s, border-color 0.15s;
+      animation: pulseRing 1.4s infinite ease-in-out;
+    }
+    .target-ring.defend {
+      border-color: rgba(255, 159, 67, 0.9);
+      background: radial-gradient(circle, rgba(255,159,67,0.3), rgba(255,159,67,0.05));
+      box-shadow: 0 0 18px rgba(255,159,67,0.45);
+    }
+    .target-ring:hover, .target-ring:active { transform: scale(1.16); background: rgba(0,255,135,0.45); }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    /* 상단 중계 HUD */
+    #hud { position: fixed; inset: 0; z-index: 15; pointer-events: none; display: none; flex-direction: column; justify-content: space-between; padding: 14px; }
+    .broadcast-bar {
       display: flex; align-items: center; justify-content: space-between;
-      background: rgba(8, 18, 28, 0.82); backdrop-filter: blur(10px);
-      border: 1px solid rgba(0, 255, 135, 0.28); border-radius: 14px;
-      padding: 8px 14px; max-width: 440px; width: 100%; margin: 0 auto;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      max-width: 460px; width: 100%; margin: 0 auto;
+      background: linear-gradient(180deg, rgba(11,22,36,0.92), rgba(6,13,22,0.88));
+      border: 1px solid rgba(255,255,255,0.16); border-top: 2px solid #00ff87;
+      border-radius: 14px; padding: 8px 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      backdrop-filter: blur(12px);
     }
-    .team { display: flex; flex-direction: column; gap: 3px; min-width: 90px; }
-    .team.right { align-items: flex-end; }
-    .team-name { font-size: 12px; font-weight: 700; color: #cbd5e1; letter-spacing: 0.3px; }
-    .dots { display: flex; gap: 4px; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); }
-    .dot.goal { background: #00ff87; border-color: #00ff87; box-shadow: 0 0 8px #00ff87; }
-    .dot.miss { background: #ff4757; border-color: #ff4757; }
-    .score-center { text-align: center; }
-    .score-num { font-size: 26px; font-weight: 900; letter-spacing: 2px; color: #fff; line-height: 1; }
-    .score-num span { color: #00ff87; margin: 0 4px; font-size: 18px; }
-    .round-txt { font-size: 10px; font-weight: 700; color: #94a3b8; margin-top: 2px; }
+    .b-team { display: flex; flex-direction: column; gap: 4px; min-width: 105px; }
+    .b-team.right { align-items: flex-end; }
+    .b-name { font-size: 12px; font-weight: 800; letter-spacing: 0.4px; color: #e2e8f0; }
+    .b-dots { display: flex; gap: 5px; }
+    .b-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3); }
+    .b-dot.g { background: #00ff87; border-color: #00ff87; box-shadow: 0 0 10px #00ff87; }
+    .b-dot.m { background: #ff4757; border-color: #ff4757; }
+    .b-score { text-align: center; }
+    .b-num { font-size: 28px; font-weight: 900; line-height: 1; letter-spacing: 2px; }
+    .b-num span { color: #00ff87; margin: 0 4px; font-size: 20px; }
+    .b-round { font-size: 10px; font-weight: 800; color: #38bdf8; margin-top: 3px; letter-spacing: 1px; }
 
-    .top-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; max-width: 440px; width: 100%; margin-left: auto; margin-right: auto; }
-    .mini-btn {
-      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255,255,255,0.22);
-      color: #e2e8f0; font-size: 12px; font-weight: 700; padding: 6px 11px;
-      border-radius: 10px; cursor: pointer; backdrop-filter: blur(8px);
+    .top-ctrl { display: flex; justify-content: flex-end; gap: 8px; max-width: 460px; width: 100%; margin: 8px auto 0; pointer-events: auto; }
+    .chip-btn {
+      background: rgba(10,20,34,0.82); border: 1px solid rgba(255,255,255,0.2);
+      color: #cbd5e1; font-size: 12px; font-weight: 700; padding: 6px 12px;
+      border-radius: 99px; cursor: pointer; backdrop-filter: blur(8px);
     }
-    .mini-btn:active { transform: scale(0.96); }
 
+    /* 하단 타임드 피니싱 HUD */
+    .bottom-area { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 420px; width: 100%; margin: 0 auto 12px; pointer-events: auto; }
+    .phase-badge {
+      background: rgba(6, 15, 26, 0.88); border: 1px solid rgba(0,255,135,0.4);
+      padding: 8px 18px; border-radius: 99px; font-size: 13px; font-weight: 800;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    }
+    #gauge-box { width: 100%; max-width: 340px; display: none; flex-direction: column; gap: 10px; }
+    .gauge-track {
+      position: relative; height: 28px; border-radius: 99px; overflow: hidden;
+      background: linear-gradient(90deg, #ff3b5c 0%, #ff9f1c 28%, #00ff87 45%, #00ff87 57%, #ff9f1c 74%, #ff3b5c 100%);
+      border: 2.5px solid #fff; box-shadow: 0 0 24px rgba(0,255,135,0.35);
+    }
+    .gauge-sweet {
+      position: absolute; top: 0; bottom: 0; left: 45%; width: 12%;
+      border-left: 2px dashed rgba(0,0,0,0.5); border-right: 2px dashed rgba(0,0,0,0.5);
+    }
+    .gauge-pin {
+      position: absolute; top: -2px; bottom: -2px; width: 10px; left: 0%;
+      background: #fff; border-radius: 4px; transform: translateX(-50%);
+      box-shadow: 0 0 14px #fff, 0 0 4px #000;
+    }
+    .kick-btn {
+      width: 100%; padding: 15px; border: none; border-radius: 16px;
+      background: linear-gradient(135deg, #00ff87, #00d2ff); color: #03151e;
+      font-size: 17px; font-weight: 900; cursor: pointer; letter-spacing: 0.5px;
+      box-shadow: 0 8px 24px rgba(0,255,135,0.4);
+    }
+    .kick-btn:active { transform: scale(0.97); }
+
+    /* 중앙 빅 배너 */
+    #big-banner {
+      position: fixed; top: 40%; left: 50%; transform: translate(-50%, -50%) scale(0.5);
+      z-index: 30; text-align: center; opacity: 0; pointer-events: none;
+      transition: all 0.25s cubic-bezier(0.18, 0.9, 0.3, 1.3);
+    }
+    #big-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .banner-main { font-size: 52px; font-weight: 900; font-style: italic; letter-spacing: -1px; text-shadow: 0 8px 30px rgba(0,0,0,0.85); }
+    .banner-sub { font-size: 15px; font-weight: 800; color: #fff; margin-top: 2px; text-shadow: 0 2px 10px #000; }
+
+    /* 로비 */
     #lobby {
       position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
       align-items: center; justify-content: center; padding: 20px;
-      background: radial-gradient(circle at center, rgba(7,17,26,0.35), rgba(4,10,16,0.88));
+      background: radial-gradient(circle at 50% 35%, rgba(8,22,38,0.28), rgba(3,9,16,0.88));
     }
-    .logo-badge { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #00ff87; background: rgba(0,255,135,0.12); border: 1px solid rgba(0,255,135,0.35); padding: 4px 12px; border-radius: 99px; margin-bottom: 10px; }
-    .logo-title { font-size: 38px; font-weight: 900; letter-spacing: -1px; text-shadow: 0 4px 20px rgba(0,255,135,0.35); margin-bottom: 4px; }
-    .logo-sub { font-size: 13px; color: #94a3b8; margin-bottom: 22px; }
-    .lobby-card {
-      width: 100%; max-width: 360px; background: rgba(10, 22, 34, 0.88);
-      border: 1px solid rgba(255,255,255,0.14); border-radius: 20px; padding: 18px;
-      backdrop-filter: blur(14px); box-shadow: 0 16px 40px rgba(0,0,0,0.5);
-      display: flex; flex-direction: column; gap: 12px;
+    .title-pill { font-size: 11px; font-weight: 900; letter-spacing: 2.5px; color: #00ff87; border: 1px solid rgba(0,255,135,0.4); background: rgba(0,255,135,0.12); padding: 5px 14px; border-radius: 99px; margin-bottom: 10px; }
+    .title-main { font-size: 42px; font-weight: 900; font-style: italic; letter-spacing: -1.5px; text-shadow: 0 6px 28px rgba(0,255,135,0.4); }
+    .title-sub { font-size: 13px; color: #94a3b8; margin: 4px 0 22px; }
+    .card {
+      width: 100%; max-width: 370px; background: rgba(9, 19, 32, 0.88);
+      border: 1px solid rgba(255,255,255,0.15); border-radius: 22px; padding: 20px;
+      backdrop-filter: blur(16px); box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+      display: flex; flex-direction: column; gap: 14px;
     }
-    .select-label { font-size: 12px; font-weight: 700; color: #94a3b8; margin-bottom: 4px; }
-    .char-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .char-btn {
-      padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15);
-      background: rgba(255,255,255,0.05); color: #e2e8f0; font-size: 13px; font-weight: 700; cursor: pointer;
+    .lbl { font-size: 11px; font-weight: 800; color: #94a3b8; letter-spacing: 0.8px; margin-bottom: 6px; }
+    .seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .seg3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .opt-btn {
+      padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.05); color: #cbd5e1; font-size: 13px; font-weight: 800; cursor: pointer;
     }
-    .char-btn.active { border-color: #00ff87; background: rgba(0,255,135,0.16); color: #00ff87; }
-    .diff-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
-    .diff-btn {
-      padding: 8px 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15);
-      background: rgba(255,255,255,0.04); color: #cbd5e1; font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    .diff-btn.active { border-color: #38bdf8; background: rgba(56,189,248,0.18); color: #38bdf8; }
-    .primary-btn {
-      width: 100%; padding: 14px; border: none; border-radius: 14px;
-      background: linear-gradient(135deg, #00ff87, #00c9ff); color: #04131c;
-      font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 6px 20px rgba(0,255,135,0.3);
-    }
-    .primary-btn:active { transform: scale(0.98); }
-    .install-btn {
-      width: 100%; padding: 10px; border-radius: 12px; border: 1px solid rgba(56,189,248,0.45);
-      background: rgba(56,189,248,0.12); color: #38bdf8; font-size: 13px; font-weight: 800; cursor: pointer;
-      display: none;
-    }
+    .opt-btn.active { border-color: #00ff87; background: rgba(0,255,135,0.18); color: #00ff87; }
+    .opt-btn.blue.active { border-color: #38bdf8; background: rgba(56,189,248,0.2); color: #38bdf8; }
+    .status-txt { font-size: 12px; font-weight: 700; color: #38bdf8; text-align: center; }
+    .install-btn { display: none; width: 100%; padding: 11px; border-radius: 12px; border: 1px solid rgba(56,189,248,0.5); background: rgba(56,189,248,0.14); color: #38bdf8; font-size: 13px; font-weight: 800; cursor: pointer; }
 
-    .bottom-hud { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 420px; width: 100%; margin: 0 auto 8px; }
-    .phase-pill {
-      background: rgba(8, 18, 28, 0.85); border: 1px solid rgba(255,255,255,0.2);
-      padding: 7px 16px; border-radius: 99px; font-size: 13px; font-weight: 800; color: #f8fafc;
-      backdrop-filter: blur(8px);
-    }
-    .aim-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 300px;
-    }
-    .aim-btn {
-      padding: 13px 6px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.22);
-      background: rgba(15, 23, 42, 0.78); color: #fff; font-size: 14px; font-weight: 800;
-      cursor: pointer; backdrop-filter: blur(6px);
-    }
-    .aim-btn.selected { border-color: #00ff87; background: rgba(0,255,135,0.22); color: #00ff87; box-shadow: 0 0 12px rgba(0,255,135,0.35); }
-    .aim-btn.empty { visibility: hidden; pointer-events: none; }
-
-    #gauge-wrap { width: 100%; max-width: 320px; display: none; flex-direction: column; align-items: center; gap: 8px; }
-    .gauge-bar {
-      position: relative; width: 100%; height: 26px; border-radius: 99px;
-      background: linear-gradient(90deg, #ff4757 0%, #ffa502 30%, #00ff87 46%, #00ff87 58%, #ffa502 74%, #ff4757 100%);
-      border: 2px solid rgba(255,255,255,0.65); overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,0.5);
-    }
-    .gauge-marker {
-      position: absolute; top: 0; bottom: 0; width: 8px; background: #fff;
-      border-radius: 4px; box-shadow: 0 0 10px #fff; transform: translateX(-50%); left: 50%;
-    }
-    .shoot-btn {
-      width: 100%; padding: 13px; border: none; border-radius: 14px;
-      background: #00ff87; color: #04131c; font-size: 16px; font-weight: 900; cursor: pointer;
-    }
-
-    #banner {
-      position: fixed; top: 42%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
-      z-index: 30; font-size: 44px; font-weight: 900; letter-spacing: 1px;
-      text-shadow: 0 6px 24px rgba(0,0,0,0.7); opacity: 0; pointer-events: none;
-      transition: all 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2); white-space: nowrap;
-    }
-    #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-
-    #result-modal {
-      position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center;
-      background: rgba(4,10,16,0.82); backdrop-filter: blur(8px); padding: 20px;
-    }
-    .tier-badge { font-size: 14px; font-weight: 900; color: #ffd32a; background: rgba(255,211,42,0.14); border: 1px solid rgba(255,211,42,0.4); padding: 5px 14px; border-radius: 99px; display: inline-block; margin-bottom: 8px; }
+    /* 결과 모달 */
+    #result-modal { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(3,9,16,0.82); backdrop-filter: blur(10px); padding: 20px; }
+    .tier-pill { display: inline-block; padding: 6px 16px; border-radius: 99px; font-size: 14px; font-weight: 900; color: #ffd32a; background: rgba(255,211,42,0.15); border: 1px solid rgba(255,211,42,0.5); margin-bottom: 6px; }
   </style>
   <script type="importmap">
     {
@@ -139,178 +149,262 @@
   </script>
 </head>
 <body>
-  <div id="canvas-container"></div>
+  <div id="canvas-wrap"></div>
+  <div id="flash"></div>
+  <div id="targets-layer"></div>
 
+  <!-- 로비 -->
   <div id="lobby">
-    <div class="logo-badge">FESTIVAL 3D PWA</div>
-    <div class="logo-title">FC ONLINE PK</div>
-    <div class="logo-sub">트리포 3D 캐릭터 승부차기</div>
-    <div class="lobby-card">
+    <div class="title-pill">STADIUM 3D EDITION</div>
+    <div class="title-main">FC ONLINE PK</div>
+    <div class="title-sub">골대를 직접 터치하고 타임드 피니싱으로 꽂아넣으세요</div>
+    <div class="card">
       <div>
-        <div class="select-label">스트라이커 선택</div>
-        <div class="char-grid">
-          <button class="char-btn active" data-char="0">네이비·볼트</button>
-          <button class="char-btn" data-char="1">화이트·레드</button>
+        <div class="lbl">스트라이커 선택</div>
+        <div class="seg2">
+          <button class="opt-btn active" data-char="0">네이비·볼트</button>
+          <button class="opt-btn" data-char="1">화이트·레드</button>
         </div>
       </div>
       <div>
-        <div class="select-label">AI 골키퍼 난이도</div>
-        <div class="diff-row">
-          <button class="diff-btn active" data-diff="0.35">프로</button>
-          <button class="diff-btn" data-diff="0.55">월드클래스</button>
-          <button class="diff-btn" data-diff="0.72">레전드</button>
+        <div class="lbl">대전 모드 & 난이도</div>
+        <div class="seg3">
+          <button class="opt-btn blue active" data-diff="0.32" data-mode="ai">AI 프로</button>
+          <button class="opt-btn blue" data-diff="0.55" data-mode="ai">AI 월클</button>
+          <button class="opt-btn blue" data-diff="0.72" data-mode="ai">AI 레전드</button>
         </div>
       </div>
-      <div id="load-status" style="font-size:12px; color:#38bdf8; text-align:center;">3D 모델 불러오는 중...</div>
-      <button class="primary-btn" id="start-btn">승부차기 시작</button>
-      <button class="install-btn" id="install-btn">📲 앱으로 설치하기</button>
+      <div class="status-txt" id="load-status">3D 선수 모델 불러오는 중...</div>
+      <button class="kick-btn" id="start-btn">⚽ 경기 시작</button>
+      <button class="install-btn" id="install-btn">📲 스마트폰 앱으로 설치하기</button>
     </div>
   </div>
 
-  <div class="ui-layer" id="hud" style="display:none;">
+  <!-- 인게임 HUD -->
+  <div id="hud">
     <div>
-      <div class="scoreboard">
-        <div class="team">
-          <div class="team-name">PLAYER</div>
-          <div class="dots" id="p-dots"></div>
+      <div class="broadcast-bar">
+        <div class="b-team">
+          <div class="b-name">PLAYER</div>
+          <div class="b-dots" id="p-dots"></div>
         </div>
-        <div class="score-center">
-          <div class="score-num" id="score-text">0<span>:</span>0</div>
-          <div class="round-txt" id="round-text">ROUND 1 / 5</div>
+        <div class="b-score">
+          <div class="b-num" id="score-num">0<span>:</span>0</div>
+          <div class="b-round" id="round-txt">ROUND 1 / 5</div>
         </div>
-        <div class="team right">
-          <div class="team-name" id="ai-name">AI 프로</div>
-          <div class="dots" id="ai-dots"></div>
+        <div class="b-team right">
+          <div class="b-name" id="ai-label">AI 프로</div>
+          <div class="b-dots" id="ai-dots"></div>
         </div>
       </div>
-      <div class="top-actions pointer-auto">
-        <button class="mini-btn" id="home-btn">로비로</button>
+      <div class="top-ctrl">
+        <button class="chip-btn" id="sound-btn">🔊 사운드 ON</button>
+        <button class="chip-btn" id="home-btn">로비로</button>
       </div>
     </div>
 
-    <div class="bottom-hud pointer-auto">
-      <div class="phase-pill" id="phase-text">공격 차례 — 방향을 선택하세요</div>
-      <div class="aim-grid" id="aim-grid">
-        <button class="aim-btn" data-dir="0">↖ 좌상</button>
-        <button class="aim-btn empty">.</button>
-        <button class="aim-btn" data-dir="1">↗ 우상</button>
-        <button class="aim-btn" data-dir="2">↙ 좌하</button>
-        <button class="aim-btn" data-dir="4">● 중앙</button>
-        <button class="aim-btn" data-dir="3">↘ 우하</button>
-      </div>
-      <div id="gauge-wrap">
-        <div class="gauge-bar"><div class="gauge-marker" id="gauge-marker"></div></div>
-        <button class="shoot-btn" id="shoot-btn">지금 슛! (터치 / 스페이스바)</button>
+    <div class="bottom-area">
+      <div class="phase-badge" id="phase-badge">골대 안쪽 타겟을 터치하세요!</div>
+      <div id="gauge-box">
+        <div class="gauge-track">
+          <div class="gauge-sweet"></div>
+          <div class="gauge-pin" id="gauge-pin"></div>
+        </div>
+        <button class="kick-btn" id="kick-btn">🔥 지금 슛! (터치 / SPACE)</button>
       </div>
     </div>
   </div>
 
-  <div id="banner">GOAL!</div>
+  <div id="big-banner">
+    <div class="banner-main" id="banner-main">GOAL!</div>
+    <div class="banner-sub" id="banner-sub">PERFECT TIMED FINISHING</div>
+  </div>
 
   <div id="result-modal">
-    <div class="lobby-card" style="text-align:center;">
-      <div class="tier-badge" id="tier-badge">티어: 브론즈</div>
-      <div style="font-size:32px; font-weight:900;" id="result-title">승리!</div>
-      <div style="font-size:20px; font-weight:800; color:#00ff87;" id="result-score">4 : 2</div>
-      <button class="primary-btn" id="retry-btn">다시 도전</button>
+    <div class="card" style="text-align:center;">
+      <div class="tier-pill" id="tier-pill">🏆 챌린저</div>
+      <div style="font-size:34px; font-weight:900;" id="res-title">승리!</div>
+      <div style="font-size:24px; font-weight:900; color:#00ff87;" id="res-score">4 : 2</div>
+      <button class="kick-btn" id="retry-btn">다시 도전하기</button>
     </div>
   </div>
 
   <script>
-    // PWA 서비스 워커 등록 및 설치 버튼 연동
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
     let deferredPrompt = null;
     const installBtn = document.getElementById('install-btn');
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      installBtn.style.display = 'block';
-    });
-    installBtn.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      installBtn.style.display = 'none';
-    });
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; installBtn.style.display = 'block'; });
+    installBtn.onclick = async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; installBtn.style.display = 'none'; };
   </script>
 
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-    const MODEL_PATHS = {
-      strikers: ['./soccer kit 3d model.glb', './soccer player 3d model.glb'],
-      gk: './soccer goalkeeper 3d model.glb'
+    // === Web Audio API 사운드 엔진 ===
+    let audioCtx = null, soundOn = true;
+    function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); }
+    function playKick(perfect) {
+      if (!soundOn) return; initAudio();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(perfect ? 190 : 140, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(38, audioCtx.currentTime + 0.16);
+      gain.gain.setValueAtTime(perfect ? 0.9 : 0.6, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.18);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.19);
+    }
+    function playGoalCheer() {
+      if (!soundOn) return; initAudio();
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = 'sine'; osc.frequency.value = freq;
+        const t = audioCtx.currentTime + i * 0.06;
+        gain.gain.setValueAtTime(0.18, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + 0.46);
+      });
+    }
+    function playSaveSound() {
+      if (!soundOn) return; initAudio();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+      osc.frequency.linearRampToValueAtTime(95, audioCtx.currentTime + 0.25);
+      gain.gain.setValueAtTime(0.25, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.26);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.27);
+    }
+    document.getElementById('sound-btn').onclick = (e) => {
+      soundOn = !soundOn; e.target.textContent = soundOn ? '🔊 사운드 ON' : '🔇 사운드 OFF';
     };
 
-    const TARGETS = [
-      new THREE.Vector3(-2.6, 1.85, -10.9),
-      new THREE.Vector3( 2.6, 1.85, -10.9),
-      new THREE.Vector3(-2.6, 0.55, -10.9),
-      new THREE.Vector3( 2.6, 0.55, -10.9),
-      new THREE.Vector3( 0.0, 1.15, -10.9)
-    ];
-
+    // === 3D 씬 & 야간 스타디움 ===
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x07131e);
-    scene.fog = new THREE.FogExp2(0x07131e, 0.022);
+    scene.background = new THREE.Color(0x06101c);
+    scene.fog = new THREE.FogExp2(0x06101c, 0.016);
 
-    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 140);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
-    document.getElementById('canvas-container').appendChild(renderer.domElement);
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.getElementById('canvas-wrap').appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0b2a1c, 1.1));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-    sun.position.set(8, 16, 10);
-    sun.castShadow = true;
-    scene.add(sun);
+    // 조명 + 4개 스타디움 서치라이트 타워
+    scene.add(new THREE.HemisphereLight(0xcce6ff, 0x0b2a19, 1.0));
+    const mainLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    mainLight.position.set(10, 22, 12);
+    mainLight.castShadow = true;
+    mainLight.shadow.mapSize.set(1024, 1024);
+    scene.add(mainLight);
 
-    const grassCanvas = document.createElement('canvas');
-    grassCanvas.width = 512; grassCanvas.height = 512;
-    const gctx = grassCanvas.getContext('2d');
+    const glowCanvas = document.createElement('canvas'); glowCanvas.width = 128; glowCanvas.height = 128;
+    const glc = glowCanvas.getContext('2d');
+    const grd = glc.createRadialGradient(64,64,4,64,64,60);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.35, 'rgba(180,235,255,0.55)');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    glc.fillStyle = grd; glc.fillRect(0,0,128,128);
+    const glowTex = new THREE.CanvasTexture(glowCanvas);
+
+    [[-18, -22], [18, -22], [-24, -4], [24, -4]].forEach(([x, z]) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 17), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      pole.position.set(x, 8.5, z); scene.add(pole);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending }));
+      sprite.position.set(x, 17, z); sprite.scale.set(9, 9, 1); scene.add(sprite);
+    });
+
+    // 투톤 잔디 + 페널티 박스 라인
+    const grassCv = document.createElement('canvas'); grassCv.width = 512; grassCv.height = 512;
+    const gctx = grassCv.getContext('2d');
     for (let i = 0; i < 8; i++) {
-      gctx.fillStyle = i % 2 === 0 ? '#166534' : '#15803d';
+      gctx.fillStyle = i % 2 === 0 ? '#145c30' : '#19703b';
       gctx.fillRect(0, i * 64, 512, 64);
     }
-    const grassTex = new THREE.CanvasTexture(grassCanvas);
-    grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping;
-    grassTex.repeat.set(6, 6);
-    const field = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.9 }));
-    field.rotation.x = -Math.PI / 2;
-    field.receiveShadow = true;
-    scene.add(field);
+    const grassTex = new THREE.CanvasTexture(grassCv);
+    grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set(8, 8);
+    const pitch = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.85 }));
+    pitch.rotation.x = -Math.PI / 2; pitch.receiveShadow = true; scene.add(pitch);
 
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
-    const goalLine = new THREE.Mesh(new THREE.PlaneGeometry(24, 0.12), lineMat);
-    goalLine.rotation.x = -Math.PI / 2; goalLine.position.set(0, 0.01, -11); scene.add(goalLine);
-    const boxFront = new THREE.Mesh(new THREE.PlaneGeometry(16, 0.12), lineMat);
-    boxFront.rotation.x = -Math.PI / 2; boxFront.position.set(0, 0.01, 2.5); scene.add(boxFront);
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+    function addLine(w, h, x, z) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lineMat);
+      m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); scene.add(m);
+    }
+    addLine(30, 0.14, 0, -11); // 골라인
+    addLine(18, 0.14, 0, 2.2); // 페널티 박스 앞
+    addLine(0.14, 13.2, -9, -4.4);
+    addLine(0.14, 13.2,  9, -4.4);
+    const spot = new THREE.Mesh(new THREE.CircleGeometry(0.18, 16), lineMat);
+    spot.rotation.x = -Math.PI / 2; spot.position.set(0, 0.015, 0); scene.add(spot);
 
-    const board = new THREE.Mesh(new THREE.BoxGeometry(36, 1.1, 0.3), new THREE.MeshStandardMaterial({ color: 0x0f2922, emissive: 0x003322, emissiveIntensity: 0.4 }));
-    board.position.set(0, 0.55, -14.5); scene.add(board);
-    const stand = new THREE.Mesh(new THREE.BoxGeometry(46, 8, 6), new THREE.MeshStandardMaterial({ color: 0x0b1622, roughness: 1 }));
-    stand.position.set(0, 4, -22); scene.add(stand);
+    // 움직이는 LED 광고판 (FC ONLINE 감성)
+    const ledCv = document.createElement('canvas'); ledCv.width = 1024; ledCv.height = 128;
+    const lctx = ledCv.getContext('2d');
+    lctx.fillStyle = '#071a24'; lctx.fillRect(0,0,1024,128);
+    lctx.fillStyle = '#00ff87'; lctx.fillRect(0,0,1024,8); lctx.fillRect(0,120,1024,8);
+    lctx.font = '900 54px sans-serif'; lctx.fillStyle = '#00ff87';
+    lctx.fillText('FC ONLINE PK   ★   FESTIVAL CHAMPIONSHIP   ★   ', 20, 84);
+    const ledTex = new THREE.CanvasTexture(ledCv);
+    ledTex.wrapS = THREE.RepeatWrapping; ledTex.repeat.set(2, 1);
+    const ledBoard = new THREE.Mesh(new THREE.BoxGeometry(40, 1.15, 0.3), new THREE.MeshStandardMaterial({ map: ledTex, emissive: 0x00ff87, emissiveMap: ledTex, emissiveIntensity: 0.55 }));
+    ledBoard.position.set(0, 0.58, -14.8); scene.add(ledBoard);
 
-    const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
-    const leftPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.44), postMat);
-    leftPost.position.set(-3.66, 1.22, -11); scene.add(leftPost);
-    const rightPost = leftPost.clone(); rightPost.position.x = 3.66; scene.add(rightPost);
-    const crossBar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 7.4), postMat);
-    crossBar.rotation.z = Math.PI / 2; crossBar.position.set(0, 2.44, -11); scene.add(crossBar);
+    // 입체 계단식 스타디움 스탠드 (은은한 라인 조명)
+    for (let t = 0; t < 4; t++) {
+      const tier = new THREE.Mesh(new THREE.BoxGeometry(56, 1.4, 2.6), new THREE.MeshStandardMaterial({ color: 0x0b1726, roughness: 0.9 }));
+      tier.position.set(0, 1.2 + t * 1.4, -18.5 - t * 2.4); scene.add(tier);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(56, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: t % 2 === 0 ? 0x0ea5e9 : 0x00ff87, transparent: true, opacity: 0.35 }));
+      strip.position.set(0, 1.9 + t * 1.4, -17.15 - t * 2.4); scene.add(strip);
+    }
 
-    const netGeo = new THREE.PlaneGeometry(7.32, 2.44, 18, 8);
-    const netMesh = new THREE.Mesh(netGeo, new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: true, transparent: true, opacity: 0.45 }));
-    netMesh.position.set(0, 1.22, -12.6); scene.add(netMesh);
+    // 입체 3D 골대 + 4면 골망
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.2, roughness: 0.25 });
+    const lPost = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 2.44), postMat);
+    lPost.position.set(-3.66, 1.22, -11); lPost.castShadow = true; scene.add(lPost);
+    const rPost = lPost.clone(); rPost.position.x = 3.66; scene.add(rPost);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 7.45), postMat);
+    bar.rotation.z = Math.PI / 2; bar.position.set(0, 2.44, -11); bar.castShadow = true; scene.add(bar);
 
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 24), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }));
-    ball.position.set(0, 0.22, 0); ball.castShadow = true; scene.add(ball);
+    const netMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: true, transparent: true, opacity: 0.38 });
+    const backNet = new THREE.Mesh(new THREE.PlaneGeometry(7.32, 2.44, 16, 7), netMat);
+    backNet.position.set(0, 1.22, -13.0); scene.add(backNet);
+    const topNet = new THREE.Mesh(new THREE.PlaneGeometry(7.32, 2.0, 16, 5), netMat);
+    topNet.rotation.x = Math.PI / 2; topNet.position.set(0, 2.44, -12.0); scene.add(topNet);
+    const leftNet = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.44, 5, 7), netMat);
+    leftNet.rotation.y = Math.PI / 2; leftNet.position.set(-3.66, 1.22, -12.0); scene.add(leftNet);
+    const rightNet = leftNet.clone(); rightNet.position.x = 3.66; scene.add(rightNet);
 
+    // 진짜 축구공 텍스처 + 궤적 파티클
+    const ballCv = document.createElement('canvas'); ballCv.width = 256; ballCv.height = 128;
+    const bctx = ballCv.getContext('2d');
+    bctx.fillStyle = '#f8fafc'; bctx.fillRect(0,0,256,128);
+    bctx.fillStyle = '#0f172a';
+    for (let x = 16; x < 256; x += 48) {
+      for (let y = 20; y < 128; y += 44) {
+        bctx.beginPath(); bctx.arc(x + (y % 88 === 20 ? 0 : 24), y, 12, 0, Math.PI * 2); bctx.fill();
+      }
+    }
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.23, 28, 28), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(ballCv), roughness: 0.35 }));
+    ball.position.set(0, 0.23, 0); ball.castShadow = true; scene.add(ball);
+
+    const trailMat = new THREE.MeshBasicMaterial({ color: 0x00ff87, transparent: true, opacity: 0.55 });
+    const trailDots = [];
+    for (let i = 0; i < 14; i++) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.16 * (1 - i / 16), 10, 10), trailMat.clone());
+      d.visible = false; scene.add(d); trailDots.push(d);
+    }
+
+    // === 3D 캐릭터 (Tripo .glb 확실한 표시 + frustumCulled=false) ===
+    const MODEL_PATHS = {
+      strikers: ['./soccer kit 3d model.glb', './soccer player 3d model.glb'],
+      gk: './soccer goalkeeper 3d model.glb'
+    };
     const loader = new GLTFLoader();
     const kickerGroup = new THREE.Group();
     const gkGroup = new THREE.Group();
@@ -318,229 +412,314 @@
     let kickerMixer = null, gkMixer = null;
     const loadedModels = { strikers: [null, null], gk: null };
 
-    function normalizeAndAttach(group, gltf, targetHeight = 1.78, faceForward = false) {
+    // 관절형 기본 선수 (GLB 로드 전에도 제대로 보이게)
+    function buildStylizedPlayer(group, jerseyColor, isGK) {
+      while (group.children.length) group.remove(group.children[0]);
+      const matJ = new THREE.MeshStandardMaterial({ color: jerseyColor, roughness: 0.5 });
+      const matS = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+      const matSkin = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 });
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.62, 0.28), matJ); torso.position.y = 1.15; torso.castShadow = true; group.add(torso);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 16), matSkin); head.position.y = 1.64; head.castShadow = true; group.add(head);
+      [-0.14, 0.14].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.065, 0.85), matS);
+        leg.position.set(lx, 0.42, 0); leg.castShadow = true; group.add(leg);
+      });
+      [-0.36, 0.36].forEach(ax => {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.62), isGK ? matJ : matSkin);
+        arm.position.set(ax, 1.12, 0); arm.rotation.z = ax < 0 ? 0.22 : -0.22; arm.castShadow = true; group.add(arm);
+      });
+    }
+    buildStylizedPlayer(kickerGroup, 0x1e3a8a, false);
+    buildStylizedPlayer(gkGroup, 0xf97316, true);
+
+    // Tripo .glb 규격(높이 ~0.98) 기반 확정 스케일링 + frustumCulled=false
+    function attachTripoModel(group, gltf, targetHeight, faceGoal) {
       while (group.children.length) group.remove(group.children[0]);
       const model = gltf.scene.clone(true);
-      const box = new THREE.Box3().setFromObject(model);
-      const size = new THREE.Vector3(); box.getSize(size);
-      const scale = size.y > 0.01 ? targetHeight / size.y : 1.78;
+      const scale = targetHeight / 0.98;
       model.scale.setScalar(scale);
-      const box2 = new THREE.Box3().setFromObject(model);
-      model.position.y -= box2.min.y;
-      model.rotation.y = faceForward ? 0 : Math.PI;
-      model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      model.position.set(0, 0, 0);
+      model.rotation.y = faceGoal ? Math.PI : 0;
+      model.traverse(obj => {
+        if (obj.isMesh) {
+          obj.frustumCulled = false; // ★ 리깅 모델 사라짐 방지 핵심!
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
       group.add(model);
       let mixer = null;
       if (gltf.animations && gltf.animations.length) {
         mixer = new THREE.AnimationMixer(model);
-        mixer.clipAction(gltf.animations[0]).play();
+        const action = mixer.clipAction(gltf.animations[0]);
+        action.play();
       }
       return mixer;
     }
 
-    function buildFallback(group, color) {
-      while (group.children.length) group.remove(group.children[0]);
-      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.9, 6, 12), new THREE.MeshStandardMaterial({ color }));
-      body.position.y = 0.85; body.castShadow = true; group.add(body);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf1c27d }));
-      head.position.y = 1.58; group.add(head);
-    }
-    buildFallback(kickerGroup, 0x0f172a);
-    buildFallback(gkGroup, 0xf97316);
-
-    let selectedChar = 0, aiSkill = 0.35, loadedCount = 0;
-    function updateStatus() {
+    let selectedChar = 0, aiSkill = 0.32, loadedCount = 0;
+    function updateLoadStatus() {
       const el = document.getElementById('load-status');
-      el.textContent = loadedCount === 3 ? '✅ 트리포 3D 모델 3종 연결 완료!' : `3D 모델 로드됨 (${loadedCount}/3) — 미연결 시 기본 모델 표시`;
+      el.textContent = loadedCount === 3 ? '✅ 트리포 3D 캐릭터 3종 준비 완료!' : `3D 모델 로드 (${loadedCount}/3) — 준비 완료 시 자동 교체`;
     }
 
     MODEL_PATHS.strikers.forEach((url, idx) => {
       loader.load(url, (gltf) => {
-        loadedModels.strikers[idx] = gltf; loadedCount++; updateStatus();
-        if (idx === selectedChar) kickerMixer = normalizeAndAttach(kickerGroup, gltf, 1.78, false);
-      }, undefined, () => updateStatus());
+        loadedModels.strikers[idx] = gltf; loadedCount++; updateLoadStatus();
+        if (idx === selectedChar) kickerMixer = attachTripoModel(kickerGroup, gltf, 1.78, true);
+      }, undefined, () => updateLoadStatus());
     });
     loader.load(MODEL_PATHS.gk, (gltf) => {
-      loadedModels.gk = gltf; loadedCount++; updateStatus();
-      gkMixer = normalizeAndAttach(gkGroup, gltf, 1.82, true);
-    }, undefined, () => updateStatus());
+      loadedModels.gk = gltf; loadedCount++; updateLoadStatus();
+      gkMixer = attachTripoModel(gkGroup, gltf, 1.84, false);
+    }, undefined, () => updateLoadStatus());
 
-    function updateCamera() {
+    // === 5방향 골대 3D 좌표 & 2D 타겟 투영 ===
+    const TARGETS = [
+      { name: '좌상', pos: new THREE.Vector3(-2.65, 1.88, -10.9) },
+      { name: '우상', pos: new THREE.Vector3( 2.65, 1.88, -10.9) },
+      { name: '좌하', pos: new THREE.Vector3(-2.65, 0.52, -10.9) },
+      { name: '우하', pos: new THREE.Vector3( 2.65, 0.52, -10.9) },
+      { name: '중앙', pos: new THREE.Vector3( 0.0,  1.20, -10.9) }
+    ];
+    const targetsLayer = document.getElementById('targets-layer');
+    const targetEls = TARGETS.map((t, i) => {
+      const el = document.createElement('div');
+      el.className = 'target-ring';
+      el.textContent = t.name;
+      el.style.display = 'none';
+      el.onclick = () => onTargetClick(i);
+      targetsLayer.appendChild(el);
+      return el;
+    });
+
+    function projectTargets(show, isDefend) {
+      targetEls.forEach((el, i) => {
+        el.style.display = show ? 'flex' : 'none';
+        el.classList.toggle('defend', !!isDefend);
+        if (!show) return;
+        const v = TARGETS[i].pos.clone().project(camera);
+        el.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
+        el.style.top  = `${(-v.y * 0.5 + 0.5) * window.innerHeight}px`;
+      });
+    }
+
+    // === 카메라 ===
+    const camBasePos = new THREE.Vector3(0, 2.3, 6.2);
+    let camShake = 0;
+    function updateCameraSize() {
       const aspect = window.innerWidth / window.innerHeight;
       camera.aspect = aspect;
-      camera.position.set(0, aspect < 0.75 ? 2.6 : 2.2, aspect < 0.75 ? 8.2 : 6.2);
-      camera.lookAt(0, 1.15, -10.5);
+      camBasePos.set(0, aspect < 0.75 ? 2.55 : 2.25, aspect < 0.75 ? 7.8 : 5.8);
+      camera.position.copy(camBasePos);
+      camera.lookAt(0, 1.2, -10.5);
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     }
-    window.addEventListener('resize', updateCamera);
-    updateCamera();
+    window.addEventListener('resize', updateCameraSize);
+    updateCameraSize();
 
-    let round = 1, pScore = 0, aiScore = 0;
-    let pResults = [], aiResults = [];
-    let phase = 'lobby';
-    let aimDir = 0, gaugePos = 0, gaugeDir = 1;
-    let ballVel = new THREE.Vector3(), shotActive = false, animTimer = 0;
-    let gkTargetX = 0;
+    // === 게임 상태 ===
+    let round = 1, pScore = 0, aiScore = 0, pRes = [], aiRes = [];
+    let phase = 'lobby', aimDir = 0, gaugePos = 0, gaugeDir = 1;
+    let shotActive = false, animT = 0, ballVel = new THREE.Vector3(), gkDestX = 0, isPerfectShot = false;
 
-    function resetPositions() {
-      ball.position.set(0, 0.22, 0);
-      kickerGroup.position.set(-0.6, 0, 2.4);
-      gkGroup.position.set(0, 0, -10.6);
+    function resetField() {
+      ball.position.set(0, 0.23, 0);
+      kickerGroup.position.set(-0.75, 0, 2.3);
+      gkGroup.position.set(0, 0, -10.5);
       gkGroup.rotation.z = 0;
       shotActive = false;
+      trailDots.forEach(d => d.visible = false);
+      camera.position.copy(camBasePos);
+      camera.lookAt(0, 1.2, -10.5);
     }
-    resetPositions();
+    resetField();
 
-    function showBanner(text, color) {
-      const b = document.getElementById('banner');
-      b.textContent = text; b.style.color = color; b.classList.add('show');
-      setTimeout(() => b.classList.remove('show'), 1200);
+    function flashScreen(color) {
+      const f = document.getElementById('flash');
+      f.style.background = color; f.style.opacity = '0.35';
+      setTimeout(() => f.style.opacity = '0', 180);
     }
-
+    function showBanner(main, sub, color) {
+      const b = document.getElementById('big-banner');
+      document.getElementById('banner-main').textContent = main;
+      document.getElementById('banner-main').style.color = color;
+      document.getElementById('banner-sub').textContent = sub;
+      b.classList.add('show');
+      setTimeout(() => b.classList.remove('show'), 1250);
+    }
     function renderHUD() {
-      document.getElementById('score-text').innerHTML = `${pScore}<span>:</span>${aiScore}`;
-      document.getElementById('round-text').textContent = `ROUND ${Math.min(round, 5)} / 5`;
-      document.getElementById('p-dots').innerHTML = [0,1,2,3,4].map(i => `<div class="dot ${pResults[i]===1?'goal':pResults[i]===0?'miss':''}"></div>`).join('');
-      document.getElementById('ai-dots').innerHTML = [0,1,2,3,4].map(i => `<div class="dot ${aiResults[i]===1?'goal':aiResults[i]===0?'miss':''}"></div>`).join('');
+      document.getElementById('score-num').innerHTML = `${pScore}<span>:</span>${aiScore}`;
+      document.getElementById('round-txt').textContent = `ROUND ${Math.min(round, 5)} / 5`;
+      document.getElementById('p-dots').innerHTML = [0,1,2,3,4].map(i => `<div class="b-dot ${pRes[i]===1?'g':pRes[i]===0?'m':''}"></div>`).join('');
+      document.getElementById('ai-dots').innerHTML = [0,1,2,3,4].map(i => `<div class="b-dot ${aiRes[i]===1?'g':aiRes[i]===0?'m':''}"></div>`).join('');
     }
 
     function startAttack() {
-      resetPositions(); phase = 'aim';
-      document.getElementById('phase-text').textContent = '공격 차례 — 슛 방향을 고르세요';
-      document.getElementById('aim-grid').style.display = 'grid';
-      document.getElementById('gauge-wrap').style.display = 'none';
-      document.querySelectorAll('.aim-btn').forEach(b => b.classList.remove('selected'));
+      resetField(); phase = 'aim';
+      document.getElementById('phase-badge').textContent = '⚽ 공격 차례 — 골대 안쪽 타겟을 터치하세요!';
+      document.getElementById('gauge-box').style.display = 'none';
+      projectTargets(true, false);
     }
-
     function startDefend() {
-      resetPositions(); phase = 'defend';
-      document.getElementById('phase-text').textContent = '수비 차례 — 다이빙 방향을 예측하세요';
-      document.getElementById('aim-grid').style.display = 'grid';
-      document.getElementById('gauge-wrap').style.display = 'none';
+      resetField(); phase = 'defend';
+      document.getElementById('phase-badge').textContent = '🧤 수비 차례 — 막을 방향을 터치하세요!';
+      document.getElementById('gauge-box').style.display = 'none';
+      projectTargets(true, true);
     }
-
     function finishMatch() {
       document.getElementById('result-modal').style.display = 'flex';
-      document.getElementById('result-score').textContent = `${pScore} : ${aiScore}`;
-      document.getElementById('result-title').textContent = pScore > aiScore ? '승리!' : pScore < aiScore ? '패배...' : '무승부!';
-      const tier = pScore === 5 ? '챌린저' : pScore >= 4 ? '다이아' : pScore >= 3 ? '골드' : '실버';
-      document.getElementById('tier-badge').textContent = `달성 티어: ${tier}`;
+      document.getElementById('res-score').textContent = `${pScore} : ${aiScore}`;
+      document.getElementById('res-title').textContent = pScore > aiScore ? '승리!' : pScore < aiScore ? '아쉬운 패배' : '무승부!';
+      const tier = pScore === 5 ? '🏆 챌린저' : pScore >= 4 ? '💎 다이아몬드' : pScore >= 3 ? '🥇 골드' : '🥈 실버';
+      document.getElementById('tier-pill').textContent = `달성 티어: ${tier}`;
     }
 
-    function executeShot(isPlayerShot, dir, accuracy = 1) {
-      phase = 'animating'; animTimer = 0; shotActive = true;
-      document.getElementById('aim-grid').style.display = 'none';
-      document.getElementById('gauge-wrap').style.display = 'none';
+    function onTargetClick(dir) {
+      if (phase === 'aim') {
+        aimDir = dir; phase = 'gauge';
+        projectTargets(false, false);
+        document.getElementById('phase-badge').textContent = '🔥 초록 구간에 맞춰 슛을 차세요!';
+        document.getElementById('gauge-box').style.display = 'flex';
+      } else if (phase === 'defend') {
+        aimDir = dir;
+        projectTargets(false, false);
+        executeShot(false, Math.floor(Math.random() * 5), 1);
+      }
+    }
 
-      const target = TARGETS[dir].clone();
+    function executeShot(isPlayerShot, dir, acc) {
+      phase = 'anim'; animT = 0; shotActive = true;
+      isPerfectShot = (acc === 2);
+      document.getElementById('gauge-box').style.display = 'none';
+      playKick(isPerfectShot);
+      if (isPerfectShot) { flashScreen('#00ff87'); camShake = 0.22; }
+
+      const target = TARGETS[dir].pos.clone();
+      if (acc === 0) target.y += 1.5; // 빨간 구간 미스 시 크로스바 위로!
       const gkDir = isPlayerShot ? (Math.random() < aiSkill ? dir : Math.floor(Math.random() * 5)) : aimDir;
-      gkTargetX = TARGETS[gkDir].x * 0.85;
+      gkDestX = TARGETS[gkDir].pos.x * 0.88;
 
-      const flightTime = accuracy === 2 ? 0.52 : 0.68;
+      const flight = isPerfectShot ? 0.48 : 0.64;
       ballVel.set(
-        (target.x - ball.position.x) / flightTime,
-        (target.y - ball.position.y + 0.5 * 9.8 * flightTime * flightTime) / flightTime,
-        (target.z - ball.position.z) / flightTime
+        (target.x - ball.position.x) / flight,
+        (target.y - ball.position.y + 0.5 * 9.8 * flight * flight) / flight,
+        (target.z - ball.position.z) / flight
       );
 
       setTimeout(() => {
-        const saved = (gkDir === dir && accuracy !== 2) || (accuracy === 0);
-        if (saved) {
-          showBanner(isPlayerShot ? 'SUPER SAVE!' : '선방 성공!', '#ff9f43');
-          if (isPlayerShot) pResults.push(0); else aiResults.push(0);
+        const missed = (acc === 0);
+        const saved = !missed && (gkDir === dir && !isPerfectShot);
+        if (missed) {
+          playSaveSound(); showBanner('MISS!', '크로스바 위로 벗어났습니다', '#ff4757');
+          if (isPlayerShot) pRes.push(0); else aiRes.push(0);
+        } else if (saved) {
+          playSaveSound(); camShake = 0.18;
+          showBanner(isPlayerShot ? 'SUPER SAVE!' : '선방 성공!', '골키퍼의 완벽한 다이빙', '#ff9f43');
+          if (isPlayerShot) pRes.push(0); else aiRes.push(0);
         } else {
-          showBanner('GOAL!', '#00ff87');
-          if (isPlayerShot) { pScore++; pResults.push(1); } else { aiScore++; aiResults.push(1); }
+          playGoalCheer(); flashScreen('#00ff87'); camShake = 0.25;
+          showBanner('GOAL!', isPerfectShot ? 'PERFECT TIMED FINISHING!' : '골망을 가르는 슈팅!', '#00ff87');
+          if (isPlayerShot) { pScore++; pRes.push(1); } else { aiScore++; aiRes.push(1); }
         }
         renderHUD();
         setTimeout(() => {
           if (isPlayerShot) startDefend();
           else { round++; if (round > 5) finishMatch(); else startAttack(); }
-        }, 1100);
-      }, flightTime * 1000);
+        }, 1250);
+      }, flight * 1000);
     }
 
-    document.querySelectorAll('.char-btn').forEach(btn => {
+    function triggerKick() {
+      if (phase !== 'gauge') return;
+      const dist = Math.abs(gaugePos - 0.51);
+      executeShot(true, aimDir, dist < 0.085 ? 2 : dist < 0.24 ? 1 : 0);
+    }
+    document.getElementById('kick-btn').onclick = triggerKick;
+    window.addEventListener('keydown', e => { if (e.code === 'Space') triggerKick(); });
+
+    // 로비 버튼
+    document.querySelectorAll('[data-char]').forEach(btn => {
       btn.onclick = () => {
-        document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('[data-char]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         selectedChar = Number(btn.dataset.char);
-        if (loadedModels.strikers[selectedChar]) kickerMixer = normalizeAndAttach(kickerGroup, loadedModels.strikers[selectedChar], 1.78, false);
-        else buildFallback(kickerGroup, selectedChar === 0 ? 0x0f172a : 0xef4444);
+        if (loadedModels.strikers[selectedChar]) kickerMixer = attachTripoModel(kickerGroup, loadedModels.strikers[selectedChar], 1.78, true);
+        else buildStylizedPlayer(kickerGroup, selectedChar === 0 ? 0x1e3a8a : 0xdc2626, false);
       };
     });
-
-    document.querySelectorAll('.diff-btn').forEach(btn => {
+    document.querySelectorAll('[data-diff]').forEach(btn => {
       btn.onclick = () => {
-        document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('[data-diff]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         aiSkill = Number(btn.dataset.diff);
-        document.getElementById('ai-name').textContent = `AI ${btn.textContent}`;
+        document.getElementById('ai-label').textContent = btn.textContent;
       };
     });
-
     document.getElementById('start-btn').onclick = () => {
-      round = 1; pScore = 0; aiScore = 0; pResults = []; aiResults = [];
+      initAudio();
+      round = 1; pScore = 0; aiScore = 0; pRes = []; aiRes = [];
       document.getElementById('lobby').style.display = 'none';
       document.getElementById('hud').style.display = 'flex';
       renderHUD(); startAttack();
     };
-    document.getElementById('retry-btn').onclick = () => {
-      document.getElementById('result-modal').style.display = 'none';
-      document.getElementById('start-btn').click();
-    };
+    document.getElementById('retry-btn').onclick = () => { document.getElementById('result-modal').style.display = 'none'; document.getElementById('start-btn').click(); };
     document.getElementById('home-btn').onclick = () => {
-      phase = 'lobby';
+      phase = 'lobby'; projectTargets(false, false);
       document.getElementById('hud').style.display = 'none';
       document.getElementById('lobby').style.display = 'flex';
-      resetPositions();
+      resetField();
     };
-
-    document.querySelectorAll('.aim-btn').forEach(btn => {
-      btn.onclick = () => {
-        const dir = Number(btn.dataset.dir);
-        if (phase === 'aim') {
-          aimDir = dir; phase = 'gauge';
-          document.getElementById('phase-text').textContent = '초록 구간에 맞춰 슛을 차세요!';
-          document.getElementById('aim-grid').style.display = 'none';
-          document.getElementById('gauge-wrap').style.display = 'flex';
-        } else if (phase === 'defend') {
-          aimDir = dir;
-          executeShot(false, Math.floor(Math.random() * 5), 1);
-        }
-      };
-    });
-
-    function triggerShoot() {
-      if (phase !== 'gauge') return;
-      const dist = Math.abs(gaugePos - 0.52);
-      executeShot(true, aimDir, dist < 0.09 ? 2 : dist < 0.25 ? 1 : 0);
-    }
-    document.getElementById('shoot-btn').onclick = triggerShoot;
-    window.addEventListener('keydown', e => { if (e.code === 'Space') triggerShoot(); });
 
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
-      if (kickerMixer) kickerMixer.update(dt);
-      if (gkMixer) gkMixer.update(dt);
+      ledTex.offset.x += dt * 0.14;
+
+      // 애니메이션: 슛 중일 때만 빠르게 재생, 대기 중엔 은은하게
+      if (kickerMixer) kickerMixer.update(shotActive ? dt * 1.4 : dt * 0.25);
+      if (gkMixer) gkMixer.update(shotActive ? dt * 1.3 : dt * 0.35);
+
+      if (phase === 'aim' || phase === 'defend') projectTargets(true, phase === 'defend');
+
       if (phase === 'gauge') {
-        gaugePos += gaugeDir * dt * 1.65;
+        gaugePos += gaugeDir * dt * 1.75;
         if (gaugePos >= 1) { gaugePos = 1; gaugeDir = -1; }
         if (gaugePos <= 0) { gaugePos = 0; gaugeDir = 1; }
-        document.getElementById('gauge-marker').style.left = `${gaugePos * 100}%`;
+        document.getElementById('gauge-pin').style.left = `${gaugePos * 100}%`;
       }
+
       if (shotActive) {
-        animTimer += dt;
+        animT += dt;
         ball.position.addScaledVector(ballVel, dt);
         ballVel.y -= 9.8 * dt;
-        ball.rotation.x -= dt * 10;
-        kickerGroup.position.z = Math.max(0.2, 2.4 - animTimer * 4);
-        gkGroup.position.x = THREE.MathUtils.lerp(gkGroup.position.x, gkTargetX, dt * 6);
-        gkGroup.rotation.z = THREE.MathUtils.lerp(gkGroup.rotation.z, gkTargetX > 0.3 ? -0.9 : gkTargetX < -0.3 ? 0.9 : 0, dt * 7);
+        ball.rotation.x -= dt * 14;
+        kickerGroup.position.z = Math.max(0.15, 2.3 - animT * 4.5);
+        kickerGroup.position.x = THREE.MathUtils.lerp(kickerGroup.position.x, -0.15, dt * 5);
+        gkGroup.position.x = THREE.MathUtils.lerp(gkGroup.position.x, gkDestX, dt * 6.5);
+        gkGroup.rotation.z = THREE.MathUtils.lerp(gkGroup.rotation.z, gkDestX > 0.3 ? -1.05 : gkDestX < -0.3 ? 1.05 : 0, dt * 7);
+
+        // 불꽃/네온 궤적
+        for (let i = trailDots.length - 1; i > 0; i--) {
+          trailDots[i].position.copy(trailDots[i - 1].position);
+          trailDots[i].visible = trailDots[i - 1].visible;
+        }
+        trailDots[0].position.copy(ball.position);
+        trailDots[0].visible = true;
+        trailDots[0].material.color.setHex(isPerfectShot ? 0x00ff87 : 0x38bdf8);
+
+        // 카메라 살짝 줌인
+        camera.position.z = THREE.MathUtils.lerp(camera.position.z, camBasePos.z - 1.6, dt * 3);
       }
+
+      if (camShake > 0) {
+        camera.position.x = camBasePos.x + (Math.random() - 0.5) * camShake;
+        camera.position.y = camBasePos.y + (Math.random() - 0.5) * camShake;
+        camShake = Math.max(0, camShake - dt * 1.2);
+      }
+
       renderer.render(scene, camera);
     }
     animate();
